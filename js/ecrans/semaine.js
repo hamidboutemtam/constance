@@ -1,9 +1,9 @@
 import { carte, choix, h } from '../dom.js';
-import { ajouterJours, jourSemaine, libelle, lundiDe } from '../dates.js';
+import { ajouterJours, jourMois, jourSemaine, libelle, lundiDe } from '../dates.js';
 import { JOURS, NOMS, PRIERES } from '../modele.js';
 import { ajouterFaite, choisirAction, deplacer, enregistrerCoran, estRamadan, modifiable, secoursPris } from '../semaines.js';
 import { proposerIdees } from '../idees.js';
-import { compteurAutres, lignePriere, listeActions } from './commun.js';
+import { compteurAutres, friseSemaine, lignePriere, listeActions } from './commun.js';
 
 const optionsJours = JOURS.slice(1).map((nom, i) => [i + 1, nom]);
 const optionsPrieres = PRIERES.map(p => [p, NOMS[p]]);
@@ -58,7 +58,7 @@ function jour(ctx, semaine, date) {
   return h('div', { class: 'jour' },
     h('h3', {}, libelle(date)),
     prieres.map(p => lignePriere(ctx, p)),
-    date <= aujourdhui && h('label', { class: 'ligne' }, 'Coran, minutes', h('input', {
+    date <= aujourdhui && h('label', { class: 'ligne' }, 'Minutes de Coran', h('input', {
       type: 'number', inputmode: 'numeric', min: 0, max: 600, value: etat.coran[date]?.minutes ?? '',
       disabled: !modifiable(etat, lundiDe(date)),
       onchange: e => ctx.agir(() => enregistrerCoran(etat, date, {
@@ -75,7 +75,7 @@ export function afficher(ctx) {
   if (!semaine) {
     return [h('h1', {}, 'Semaine'), carte('Bientôt', h('p', {}, `Ta première semaine commence le ${libelle(lundi)}.`))];
   }
-  const navigation = [[-7, '← Précédente'], [7, 'Suivante →']].map(([ecart, nom]) => {
+  const navigation = [[-7, 'Précédente'], [7, 'Suivante']].map(([ecart, nom]) => {
     const cible = ajouterJours(lundi, ecart);
     return h('button', {
       type: 'button', disabled: !etat.semaines[cible], onclick: () => ctx.aller('semaine', { lundi: cible })
@@ -83,8 +83,9 @@ export function afficher(ctx) {
   });
   const ramadan = estRamadan(etat.reglages, lundi);
   return [
-    h('h1', {}, `Semaine du ${libelle(lundi)}`),
-    h('div', { class: 'boutons' }, navigation),
+    h('h1', {}, `Semaine du ${jourMois(lundi)}`),
+    friseSemaine(ctx, lundi),
+    h('div', { class: 'segments deux' }, navigation),
     !modifiable(etat, lundi) && h('p', {}, 'Cette semaine est close : son bilan est fait.'),
     modifiable(etat, lundi) && !ramadan && secoursPris(etat, lundi) && carte('Jour de secours',
       h('p', {}, `${JOURS[etat.reglages.jourSecours]} a déjà une prière prévue. Choisis un autre jour de secours.`),

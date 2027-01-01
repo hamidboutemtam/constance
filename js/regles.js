@@ -55,9 +55,11 @@ export function discipline(etat, aujourdhui, axe) {
   return prevu === 0 ? null : tenu / prevu;
 }
 
+export const dernieresSemaines = (etat, aujourdhui, axe) => semainesCompletes(etat, aujourdhui)
+  .map(lundi => tenue(etat, lundi, axe)).filter(v => v !== null).slice(-8);
+
 export function constance(etat, aujourdhui, axe) {
-  const resultats = semainesCompletes(etat, aujourdhui)
-    .map(lundi => tenue(etat, lundi, axe)).filter(v => v !== null).slice(-8);
+  const resultats = dernieresSemaines(etat, aujourdhui, axe);
   return { tenues: resultats.filter(Boolean).length, total: resultats.length };
 }
 

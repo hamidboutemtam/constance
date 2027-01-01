@@ -1,10 +1,11 @@
 import { carte, h } from '../dom.js';
-import { ajouterJours, jourSemaine, libelle, lundiDe } from '../dates.js';
+import { ajouterJours, jourSemaine, libelle, lundiDe, morceaux } from '../dates.js';
 import { JOURS, MINIMUM, NOMS } from '../modele.js';
 import { changerReglage, enregistrerCoran, estRamadan, marquerCoranImpossible, modifiable } from '../semaines.js';
 import { position, prochaineEtape, relance } from '../regles.js';
 import { bilanDu } from '../bilan.js';
-import { compteurAutres, lignePriere, listeActions } from './commun.js';
+import { portail } from '../zellige.js';
+import { compteurAutres, friseSemaine, lignePriere, listeActions } from './commun.js';
 
 function carteRelance(ctx) {
   const { mosquee, coran } = relance(ctx.etat, ctx.aujourdhui);
@@ -42,25 +43,25 @@ function carteCoran(ctx, objectif) {
   const etape = prochaineEtape(etat);
   return carte('Coran',
     h('p', {}, objectif > MINIMUM
-      ? `Après Fajr, ${objectif} min : ${ecoute} d’écoute, ${objectif - ecoute} de lecture à voix haute.`
+      ? `Après Fajr, ${objectif} min : ${ecoute} d’écoute, ${objectif - ecoute} de lecture à voix haute. Au minimum, ${MINIMUM} min.`
       : `Après Fajr, ${objectif} min de lecture à voix haute.`),
     etape && h('p', { class: 'aide' }, etape.juz
       ? `Prochaine étape : finir le juz’ ${etape.juz}, page ${etape.page}.`
       : `Prochaine étape : page ${etape.page}.`),
     h('div', { class: 'champs' }, h('label', {}, 'Minutes lues', minutes), h('label', {}, 'Page atteinte', page)),
-    h('div', { class: 'boutons' },
-      h('button', {
-        type: 'button', class: 'principal', disabled: !ouvert,
-        onclick: () => ctx.agir(() => enregistrerCoran(etat, aujourdhui, {
-          minutes: Number(minutes.value), page: page.value === '' ? null : Number(page.value)
-        }))
-      }, 'Enregistrer'),
+    h('button', {
+      type: 'button', class: 'principal', disabled: !ouvert,
+      onclick: () => ctx.agir(() => enregistrerCoran(etat, aujourdhui, {
+        minutes: Number(minutes.value), page: page.value === '' ? null : Number(page.value)
+      }))
+    }, 'Enregistrer'),
+    h('div', { class: 'segments' },
       h('button', {
         type: 'button', disabled: !ouvert, 'aria-pressed': String((jour?.minutes ?? 0) >= MINIMUM),
         onclick: () => ctx.agir(() => enregistrerCoran(etat, aujourdhui, {
           minutes: Math.max(MINIMUM, jour?.minutes ?? 0), page: jour?.page ?? null
         }))
-      }, `Minimum fait (${MINIMUM} min)`),
+      }, 'Minimum fait'),
       h('button', {
         type: 'button', disabled: !ouvert, 'aria-pressed': String(Boolean(jour) && !jour.impossible && jour.minutes === 0),
         onclick: () => ctx.agir(() => enregistrerCoran(etat, aujourdhui, { minutes: 0, page: jour?.page ?? null }))
@@ -75,7 +76,7 @@ export function afficher(ctx) {
   const { etat, aujourdhui } = ctx;
   const lundi = lundiDe(aujourdhui);
   const semaine = etat.semaines[lundi];
-  const titre = h('h1', {}, libelle(aujourdhui));
+  const titre = h('div', { class: 'facade' }, portail(...morceaux(aujourdhui)), semaine && friseSemaine(ctx, lundi));
   if (!semaine) {
     return [titre, carte('Bientôt', h('p', {}, `Ton plan commence le ${libelle(etat.reglages.debut)}.`)), carteDepart(ctx)]
       .filter(Boolean);

@@ -10,6 +10,8 @@ export function h(balise, attributs = {}, ...enfants) {
   return element;
 }
 
+export const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
 export const choix = (options, actuel, attributs = {}) => h('select', attributs,
   options.map(([valeur, texte]) => h('option', { value: valeur, selected: valeur === actuel }, texte)));
 

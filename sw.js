@@ -1,4 +1,4 @@
-const CACHE = 'constance-v1';
+const CACHE = 'constance-v2';
 const FICHIERS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const FICHIERS = [
   './icones/icone-180.png',
   './icones/icone-192.png',
   './icones/icone-512.png',
+  './polices/el-messiri.woff2',
   './js/app.js',
   './js/bilan.js',
   './js/calendrier.js',
@@ -17,6 +18,7 @@ const FICHIERS = [
   './js/regles.js',
   './js/semaines.js',
   './js/stockage.js',
+  './js/zellige.js',
   './js/ecrans/aujourdhui.js',
   './js/ecrans/commun.js',
   './js/ecrans/progression.js',

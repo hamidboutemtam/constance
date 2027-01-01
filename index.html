@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#17503f">
+  <meta name="theme-color" content="#eeece6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
   <title>Constance</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icones/icone-192.png">
@@ -16,9 +17,9 @@
   <p id="message" role="status" hidden></p>
   <main></main>
   <nav aria-label="Écrans">
-    <button type="button" data-ecran="aujourdhui">Aujourd’hui</button>
-    <button type="button" data-ecran="semaine">Semaine</button>
-    <button type="button" data-ecran="progression">Progression</button>
+    <button type="button" data-ecran="aujourdhui"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21v-7h2.2a6.5 6.5 0 1 1 9.6 0H19v7"/></svg>Aujourd’hui</button>
+    <button type="button" data-ecran="semaine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v8H3zM9 8v8M15 8v8"/></svg>Semaine</button>
+    <button type="button" data-ecran="progression"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM12 3.5l8.500 8.500-8.500 8.500-8.500-8.500z"/></svg>Progression</button>
   </nav>
   <script type="module" src="./js/app.js"></script>
 </body>

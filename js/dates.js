@@ -15,6 +15,8 @@ export function dateLocale(date = new Date()) {
   return `${date.getFullYear()}-${deux(date.getMonth() + 1)}-${deux(date.getDate())}`;
 }
 
-export const libelle = iso => new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'
-}).format(utc(iso));
+const formater = (iso, options) => new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'UTC' }).format(utc(iso));
+
+export const libelle = iso => formater(iso, { weekday: 'long', day: 'numeric', month: 'long' });
+export const jourMois = iso => formater(iso, { day: 'numeric', month: 'long' });
+export const morceaux = iso => [{ weekday: 'long' }, { day: 'numeric' }, { month: 'long' }].map(o => formater(iso, o));

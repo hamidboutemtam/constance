@@ -1,13 +1,14 @@
-import { carte, choix, h, partager } from '../dom.js';
-import { ajouterJours, lundiDe, libelle } from '../dates.js';
+import { carte, choix, h, partager, pluriel } from '../dom.js';
+import { ajouterJours, jourMois, lundiDe, libelle } from '../dates.js';
 import { BORNES, JOURS, NOMS, PRIERES, estJoursLongs, planifier } from '../modele.js';
 import {
   basculerJour, changerDebut, changerObjectif, changerReglage, enregistrerTemoin, grandSaut, recommencerLecture
 } from '../semaines.js';
-import { constance, discipline, estimerFin, position, prochaineEtape, semainesCompletes, totalMosquee } from '../regles.js';
+import { constance, dernieresSemaines, discipline, estimerFin, position, prochaineEtape, semainesCompletes, totalMosquee } from '../regles.js';
 import { appliquerBilan, bilanDu, palierVoisin } from '../bilan.js';
 import { exporter, importer } from '../stockage.js';
 import { genererIcs, periodeRappels } from '../calendrier.js';
+import { frise } from '../zellige.js';
 
 const pourcent = part => (part === null ? 'pas encore de données' : `${Math.round(part * 100)} %`);
 const optionsJours = JOURS.slice(1).map((nom, i) => [i + 1, nom]);
@@ -15,7 +16,7 @@ const optionsPrieres = PRIERES.map(p => [p, NOMS[p]]);
 const HEURES = { fajr: '21:30', dhuhr: '12:30', asr: '15:00', maghrib: '17:00', isha: '18:30' };
 
 const decrire = (axe, o) => axe === 'coran' ? `${o.minutesCoran} min par jour`
-  : `${o.joursMosquee} jour(s) de mosquée, ${o.prieresIsolees} prière(s) en plus`;
+  : `${pluriel(o.joursMosquee, 'jour')} de mosquée, ${pluriel(o.prieresIsolees, 'prière')} en plus`;
 
 const exporterSauvegarde = ctx =>
   partager(`sauvegarde-${ctx.aujourdhui}.json`, 'application/json', exporter(ctx.etat)).catch(e => ctx.signaler(e.message));
@@ -40,9 +41,9 @@ function carteBilan(ctx) {
   const aCompleter = Object.values(ctx.etat.semaines).flatMap(s => s.prieres)
     .filter(p => p.date < ctx.aujourdhui && p.etat === 'prevue').length;
   return carte('Bilan des 2 dernières semaines',
-    aCompleter > 0 && h('p', {}, `${aCompleter} prière(s) à compléter dans Aujourd’hui avant de valider. Sans réponse, elles comptent comme manquées.`),
+    aCompleter > 0 && h('p', {}, `${pluriel(aCompleter, 'prière')} à compléter dans Aujourd’hui avant de valider. Sans réponse, elles comptent comme manquées.`),
     bilan.coranACompleter.length > 0 && h('p', {},
-      `Coran, ${bilan.coranACompleter.length} jour(s) sans saisie, dont ${libelle(bilan.coranACompleter.at(-1))}. Tu peux compléter dans Semaine.`),
+      `Coran, ${pluriel(bilan.coranACompleter.length, 'jour')} sans saisie, dont ${libelle(bilan.coranACompleter.at(-1))}. Tu peux compléter dans Semaine.`),
     h('p', {}, 'L’option choisie est une proposition. Tu décides.'),
     axes,
     h('button', {
@@ -56,10 +57,15 @@ function carteBilan(ctx) {
 function carteIndicateurs({ etat, aujourdhui }) {
   const semaines = axe => {
     const { tenues, total } = constance(etat, aujourdhui, axe);
-    return total === 0 ? 'après ta première semaine' : `${tenues} semaine(s) sur ${total}`;
+    return total === 0 ? 'après ta première semaine' : `${pluriel(tenues, 'semaine')} sur ${total}`;
   };
+  const resultats = dernieresSemaines(etat, aujourdhui, 'total');
+  const cases = Array.from({ length: 8 }, (_, i) => ({ pleine: resultats[i] === true }));
   return carte('Discipline et constance',
-    h('p', { class: 'grand' }, `Constance : ${semaines('total')}`),
+    frise('constance', cases, `Constance : ${semaines('total')}`),
+    h('p', { class: 'grand' }, resultats.length
+      ? `Semaines tenues : ${resultats.filter(Boolean).length} sur ${resultats.length}`
+      : 'Chaque semaine tenue pose une étoile'),
     h('table', {},
       h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', { scope: 'col' }, 'Discipline'), h('th', { scope: 'col' }, 'Constance'))),
       h('tbody', {}, [['mosquee', 'Mosquée'], ['coran', 'Coran']].map(([axe, nom]) => h('tr', {},
@@ -78,7 +84,7 @@ function carteTotal({ etat, aujourdhui }) {
   return carte('Toutes tes prières à la mosquée',
     h('p', { class: 'grand' }, `${nombre(moyenne)} par semaine en moyenne`),
     rythmeDepart !== null && h('p', {}, `Avant le plan : ${rythmeDepart} par semaine.`),
-    h('ul', {}, lundis.map(l => h('li', {}, `Semaine du ${libelle(l)} : ${totalMosquee(etat, l)}`))),
+    h('ul', {}, lundis.map(l => h('li', {}, h('span', {}, `Semaine du ${jourMois(l)}`), h('span', {}, String(totalMosquee(etat, l)))))),
     h('p', { class: 'aide' }, 'Hors Jumu’a. Prévues et autres réunies, sur 4 semaines au plus. Sans effet sur tes paliers.'));
 }
 
@@ -92,6 +98,9 @@ function carteCoran(ctx) {
   const [min, sec, hesitations] = [champ(120), champ(59), champ()];
   return carte('Coran',
     h('p', {}, `Page ${page} sur ${pagesTotal}`),
+    pagesTotal === 604 && frise('juz', Array.from({ length: 30 }, (_, i) => ({
+      pleine: !etape || i + 1 < etape.juz, courante: i + 1 === etape?.juz
+    })), `${etape ? etape.juz - 1 : 30} juz’ sur 30 derrière toi`, 10),
     h('progress', { max: pagesTotal, value: page, 'aria-label': 'Avancée dans le Coran' }),
     etape
       ? h('p', {}, `Prochaine étape : ${etape.juz ? `fin du juz’ ${etape.juz}, ` : ''}page ${etape.page}.`)
@@ -103,7 +112,7 @@ function carteCoran(ctx) {
     h('h3', {}, 'Page témoin'),
     h('p', { class: 'aide' }, 'Toutes les 2 semaines, lis la même page à voix haute. Cherche l’aisance, pas la vitesse.'),
     etat.temoins.length > 0 && h('ul', {}, etat.temoins.map(t => h('li', {},
-      `${libelle(t.date)} : ${Math.floor(t.secondes / 60)} min ${t.secondes % 60} s, ${t.hesitations} hésitation(s)`))),
+      `${libelle(t.date)} : ${Math.floor(t.secondes / 60)} min ${t.secondes % 60} s, ${pluriel(t.hesitations, 'hésitation')}`))),
     h('div', { class: 'champs' }, h('label', {}, 'Minutes', min), h('label', {}, 'Secondes', sec), h('label', {}, 'Hésitations', hesitations)),
     h('button', {
       type: 'button',
@@ -155,7 +164,7 @@ function carteReglages(ctx) {
     h('p', { class: 'aide' }, 'Baisser s’applique tout de suite. Monter s’applique lundi prochain.'),
     Object.keys(BORNES).map(cle => curseur(ctx, cle)),
     h('h3', {}, 'Mes jours de mosquée'),
-    h('div', { class: 'boutons' }, optionsJours.map(([jour, nom]) => h('button', {
+    h('div', { class: 'jours' }, optionsJours.map(([jour, nom]) => h('button', {
       type: 'button', 'aria-label': nom,
       'aria-pressed': String(reglages.joursMosquee.slice(0, nombreJours).includes(jour)),
       onclick: () => ctx.agir(() => basculerJour(etat, jour, aujourdhui))
